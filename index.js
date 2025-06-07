@@ -1,28 +1,24 @@
 // -----------------------------------------
 // Require the necessary modules
 // -----------------------------------------
-const express = require('express');
-const cors = require('cors');
-require('dotenv').config();
+const express = require("express");
+const cors = require("cors");
+require("dotenv").config();
 
 const port = process.env.PORT || 3000;
 
-const { MongoClient, ServerApiVersion } = require('mongodb'); 
-
-
+const { MongoClient, ServerApiVersion } = require("mongodb");
 
 // -----------------------------------------
-// Create an instance of the Express application    
+// Create an instance of the Express application
 // -----------------------------------------
 const app = express();
 
 // -----------------------------------------
 // Middleware to parse JSON bodies
 // -----------------------------------------
-app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(cors({ origin: "http://localhost:5173" }));
 app.use(express.json());
-
-
 
 // -----------------------------------------
 // MongoDB Connection
@@ -36,50 +32,50 @@ const client = new MongoClient(uri, {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
-  }
+  },
 });
 
 async function run() {
   try {
-    await client.connect()
+    await client.connect();
 
     // -------------------------------------------------
     // Collection Definitions
     // -------------------------------------------------
-  
+
     const carsCollection = client.db("carDatabase").collection("cars");
 
-    
     // -------------------------------------------------
     // API Endpoints For Car Owners
     // -------------------------------------------------
-   
-    // Post API For Adding Car
-    app.post('/add-car', async(req, res)=>{
-        const carData = req.body;
-        console.log(carData)
-        const result = await carsCollection.insertOne(carData);
-        res.send(result);
-    })
 
-   app.get('/cars', async(req, res)=>{
-    const result = await carsCollection.find().toArray()
-    res.send(result)
-   })
-  
+    // Post API For Adding Car
+    app.post("/add-car", async (req, res) => {
+      const carData = req.body;
+      console.log(carData);
+      const result = await carsCollection.insertOne(carData);
+      res.send(result);
+    });
+    
+    // -------------------------------------------------
+    // API Endpoints For Getting My Cars
+    // -------------------------------------------------
+    app.get("/cars", async (req, res) => {
+      const email = req.query.email;
+      const query = { ownerEmail: email };
+      const result = await carsCollection.find(query).toArray();
+      res.send(result);
+    });
+
     // -------------------------------------------------
     // API Endpoints For Users
     // -------------------------------------------------
-    
-    
-
-
-
-
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    console.log(
+      "Pinged your deployment. You successfully connected to MongoDB!"
+    );
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
@@ -87,21 +83,16 @@ async function run() {
 }
 run().catch(console.dir);
 
-
-
-
-
 // -----------------------------------------
 // Testing Route to Check Server is Listening
 // -----------------------------------------
-app.get('/', (req, res) => {
-     res.send('Server can be accessed');
-})
-
+app.get("/", (req, res) => {
+  res.send("Server can be accessed");
+});
 
 // -----------------------------------------
 // Server Started Listening on Port
 // -----------------------------------------
 app.listen(port, () => {
-    console.log(`Server is listening on port ${port}`);
-})
+  console.log(`Server is listening on port ${port}`);
+});
