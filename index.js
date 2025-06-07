@@ -2,12 +2,13 @@
 // Require the necessary modules
 // -----------------------------------------
 const express = require('express');
+const cors = require('cors');
 require('dotenv').config();
+
 const port = process.env.PORT || 3000;
 
-const cors = require('cors');
-
 const { MongoClient, ServerApiVersion } = require('mongodb'); 
+
 
 
 // -----------------------------------------
@@ -15,12 +16,11 @@ const { MongoClient, ServerApiVersion } = require('mongodb');
 // -----------------------------------------
 const app = express();
 
-
 // -----------------------------------------
 // Middleware to parse JSON bodies
 // -----------------------------------------
+app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
-app.use(cors());
 
 
 
@@ -28,9 +28,7 @@ app.use(cors());
 // MongoDB Connection
 // -----------------------------------------
 
-
-
-const uri = process.env.DataBaseURI;
+const uri = `mongodb+srv://${process.env.databaseUserName}:${process.env.databasePassword}@cluster0.cob732m.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
@@ -43,21 +41,37 @@ const client = new MongoClient(uri, {
 
 async function run() {
   try {
+    await client.connect()
 
     // -------------------------------------------------
     // Collection Definitions
     // -------------------------------------------------
-    const database = client.db("carDatabase");
-    const carsCollection = database.collection("cars");
+  
+    const carsCollection = client.db("carDatabase").collection("cars");
+
     
     // -------------------------------------------------
-    // API Endpoints
+    // API Endpoints For Car Owners
     // -------------------------------------------------
-
-    app.get('/cars', async()=>{
-
+   
+    // Post API For Adding Car
+    app.post('/add-car', async(req, res)=>{
+        const carData = req.body;
+        console.log(carData)
+        const result = await carsCollection.insertOne(carData);
+        res.send(result);
     })
 
+   app.get('/cars', async(req, res)=>{
+    const result = await carsCollection.find().toArray()
+    res.send(result)
+   })
+  
+    // -------------------------------------------------
+    // API Endpoints For Users
+    // -------------------------------------------------
+    
+    
 
 
 
@@ -78,15 +92,16 @@ run().catch(console.dir);
 
 
 // -----------------------------------------
-// Server Started Listening on Port
-// -----------------------------------------
-app.listen(port, () => {
-    console.log(`Server is listening on port ${port}`);
-})
-
-// -----------------------------------------
 // Testing Route to Check Server is Listening
 // -----------------------------------------
 app.get('/', (req, res) => {
      res.send('Server can be accessed');
+})
+
+
+// -----------------------------------------
+// Server Started Listening on Port
+// -----------------------------------------
+app.listen(port, () => {
+    console.log(`Server is listening on port ${port}`);
 })
