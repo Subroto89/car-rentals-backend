@@ -8,6 +8,7 @@ require("dotenv").config();
 const port = process.env.PORT || 3000;
 
 const { MongoClient, ServerApiVersion } = require("mongodb");
+const { ObjectId } = require('mongodb');
 
 // -----------------------------------------
 // Create an instance of the Express application
@@ -56,7 +57,7 @@ async function run() {
       const result = await carsCollection.insertOne(carData);
       res.send(result);
     });
-    
+
     // -------------------------------------------------
     // API Endpoints For Getting My Cars
     // -------------------------------------------------
@@ -66,6 +67,18 @@ async function run() {
       const result = await carsCollection.find(query).toArray();
       res.send(result);
     });
+
+    // -------------------------------------------------
+    // API Endpoints For Updating Specific Car Info
+    // -------------------------------------------------
+    app.get('/car/:id', async(req, res)=>{
+      const id = req.params.id;
+      const query = {_id : new ObjectId(id)};
+      const result = await carsCollection.findOne(query);
+      res.send(result);
+    });
+
+
 
     // -------------------------------------------------
     // API Endpoints For Users
