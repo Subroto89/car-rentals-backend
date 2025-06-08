@@ -79,33 +79,35 @@ async function run() {
     });
 
     // -------------------------------------------------
-    // API Endpoints For Updating Specific Car Info 
+    // API Endpoints For Updating Specific Car Info
     // -------------------------------------------------
-    app.put("/update-car/:id", async(req, res)=>{
+    app.put("/update-car/:id", async (req, res) => {
       const id = req.params.id;
-      const query = {_id : new ObjectId(id)};
+      const query = { _id: new ObjectId(id) };
       const updatedValue = req.body;
-      const updatedDoc = {$set: updatedValue};
+      const updatedDoc = { $set: updatedValue };
       const result = await carsCollection.updateOne(query, updatedDoc);
       res.send(result);
-    })
+    });
 
     // -------------------------------------------------
-    // API Endpoints For Deleting Specific Car Info 
+    // API Endpoints For Deleting Specific Car Info
     // -------------------------------------------------
-    app.delete("/delete-car/:id", async(req, res)=>{
+    app.delete("/delete-car/:id", async (req, res) => {
       const id = req.params.id;
-      const query = {_id : new ObjectId(id)};
+      const query = { _id: new ObjectId(id) };
       const result = await carsCollection.deleteOne(query);
-      res.send(result)
+      res.send(result);
+    });
+
+    // -------------------------------------------------
+    // API Endpoints For Getting Available Car Info
+    // -------------------------------------------------
+    app.get('/available-car', async(req, res)=>{
+      const query = {availability: 'Available'};
+      const result = await carsCollection.find(query).toArray();
+      res.send(result);
     })
-
-
-
-
-
-
-
 
 
 
