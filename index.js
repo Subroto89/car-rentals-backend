@@ -43,8 +43,9 @@ async function run() {
     // -------------------------------------------------
     // Collection Definitions
     // -------------------------------------------------
-
-    const carsCollection = client.db("carDatabase").collection("cars");
+    const database = client.db("carDatabase");
+    const carsCollection = database.collection("cars");
+    const bookingsCollection = database.collection("bookings")
 
     // -------------------------------------------------
     // API Endpoints For Car Owners
@@ -68,9 +69,10 @@ async function run() {
       res.send(result);
     });
 
-    // -------------------------------------------------
+    // ----------------------------------------------------------------------
     // API Endpoints For Getting Specific Car Info to Update Form
-    // -------------------------------------------------
+    // API Endpoints For Getting Specific Car Info to CarDetails Form to Book
+    // ----------------------------------------------------------------------
     app.get("/car/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
@@ -103,19 +105,23 @@ async function run() {
     // -------------------------------------------------
     // API Endpoints For Getting Available Car Info
     // -------------------------------------------------
-    app.get('/available-car', async(req, res)=>{
+    app.get('/available-cars', async(req, res)=>{
       const query = {availability: 'Available'};
       const result = await carsCollection.find(query).toArray();
       res.send(result);
     })
 
 
-
-
-
     // -------------------------------------------------
-    // API Endpoints For Users
+    // API Endpoints For Booking Car
     // -------------------------------------------------
+    app.post('/book-car', async(req, res)=>{
+      const bookingData = req.body;
+      const result = await bookingsCollection.insertOne(bookingData);
+      res.send(result);
+    })
+
+
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
