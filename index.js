@@ -121,6 +121,15 @@ async function run() {
       res.send(result);
     })
 
+    // -------------------------------------------------
+    // API Endpoints For Getting Booked Car
+    // -------------------------------------------------
+    app.get('/booked-cars', async(req, res)=>{
+      const email = req.query.email;
+      const query = {clientEmail:email};
+      const result = await bookingsCollection.find(query).toArray();
+      res.send(result)
+    })
 
 
     // Send a ping to confirm a successful connection
