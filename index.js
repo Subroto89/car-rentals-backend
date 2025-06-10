@@ -45,7 +45,7 @@ async function run() {
     // -------------------------------------------------
     const database = client.db("carDatabase");
     const carsCollection = database.collection("cars");
-    const bookingsCollection = database.collection("bookings")
+    const bookingsCollection = database.collection("bookings");
 
     // -------------------------------------------------
     // API Endpoints For Car Owners
@@ -105,32 +105,54 @@ async function run() {
     // -------------------------------------------------
     // API Endpoints For Getting Available Car Info
     // -------------------------------------------------
-    app.get('/available-cars', async(req, res)=>{
-      const query = {availability: 'Available'};
+    app.get("/available-cars", async (req, res) => {
+      const query = { availability: "Available" };
       const result = await carsCollection.find(query).toArray();
       res.send(result);
-    })
-
+    });
 
     // -------------------------------------------------
     // API Endpoints For Booking Car
     // -------------------------------------------------
-    app.post('/book-car', async(req, res)=>{
+    app.post("/book-car", async (req, res) => {
       const bookingData = req.body;
       const result = await bookingsCollection.insertOne(bookingData);
       res.send(result);
-    })
+    });
 
     // -------------------------------------------------
     // API Endpoints For Getting Booked Car
     // -------------------------------------------------
-    app.get('/booked-cars', async(req, res)=>{
+    app.get("/booked-cars", async (req, res) => {
       const email = req.query.email;
-      const query = {clientEmail:email};
+      const query = { clientEmail: email };
       const result = await bookingsCollection.find(query).toArray();
-      res.send(result)
+      res.send(result);
+    });
+
+    // -------------------------------------------------
+    // API Endpoints For Modify Booked Car Date
+    // API Endpoints For Cancel Booking
+    // -------------------------------------------------
+    app.patch('/booked-cars-modify/:id', async(req, res)=> {
+      const id = req.params.id;
+      const query = {_id : new ObjectId(id)};
+      const updatedInfo = req.body;
+      const updatedDoc = {$set:updatedInfo};
+      const result = await bookingsCollection.updateOne(query, updatedDoc);
+      res.send(result);
     })
 
+    
+
+      app.patch('/booked-cars-cancel/:id', async(req, res)=> {
+      const id = req.params.id;
+      const query = {_id : new ObjectId(id)};
+      const updatedInfo = req.body;
+      const updatedDoc = {$set:updatedInfo};
+      const result = await bookingsCollection.updateOne(query, updatedDoc);
+      res.send(result);
+    })
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
