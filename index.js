@@ -112,11 +112,30 @@ async function run() {
     });
 
     // -------------------------------------------------
+    // API Endpoints For Getting Latest 6-8 Cars Info
+    // -------------------------------------------------
+    app.get("/recent-cars", async (req, res) => {
+      const query = parseInt(req.query.limit) || 6;
+
+      const recentCars = await carsCollection
+        .find({})
+        .sort({ entryDate: -1 })
+        .limit(query)
+        .toArray();
+      res.send(recentCars);
+    });
+
+    // -------------------------------------------------
     // API Endpoints For Booking Car
     // -------------------------------------------------
     app.post("/book-car", async (req, res) => {
       const bookingData = req.body;
       const result = await bookingsCollection.insertOne(bookingData);
+      // newly added the below one- the last time
+      await carsCollection.updateOne(
+        { _id: new ObjectId(bookingData.carId) },
+        { $inc: { bookingStatus: 1 } }
+      );
       res.send(result);
     });
 
@@ -130,29 +149,85 @@ async function run() {
       res.send(result);
     });
 
-    // -------------------------------------------------
-    // API Endpoints For Modify Booked Car Date
-    // API Endpoints For Cancel Booking
-    // -------------------------------------------------
-    app.patch('/booked-cars-modify/:id', async(req, res)=> {
+    const { ObjectId } = require("mongodb");
+
+    app.patch("/booked-cars-modify/:id", async (req, res) => {
+      const bookingId = req.params.id;
+
+      try {
+        const bookingQuery = { _id: new ObjectId(bookingId) };
+        const updatedInfo = req.body;
+        const bookingUpdateDoc = { $set: updatedInfo };
+
+        const bookingResult = await bookingsCollection.updateOne(
+          bookingQuery,
+          bookingUpdateDoc
+        );
+
+        // Check if the booking was found and updated
+        if (bookingResult.matchedCount === 0) {
+          return res.status(404).send({ message: "Booking not found." });
+        }
+
+        // 2. Fetch the updated booking document to get the carId
+        const bookingDoc = await bookingsCollection.findOne(bookingQuery);
+
+        if (!bookingDoc || !bookingDoc.carId) {
+          console.warn(
+            `Booking with ID ${bookingId} found, but carId is missing. Cannot update car status.`
+          );
+          return res.status(200).send({
+            message:
+              "Booking updated, but associated car status could not be updated (carId missing).",
+            bookingResult,
+          });
+        }
+
+        // 3. Convert the carId (which is a string in the booking document) to an ObjectId
+        const carObjectId = new ObjectId(bookingDoc.carId);
+
+        // 4. Update the car document by decrementing its bookingStatus
+        //    ONLY IF bookingStatus is greater than 0
+        const carUpdateResult = await carsCollection.updateOne(
+          {
+            _id: carObjectId,
+            bookingStatus: { $gt: 0 }, // <-- ADDED THIS CONDITION HERE
+          },
+          { $inc: { bookingStatus: -1 } } // Decrement the car's bookingStatus
+        );
+
+        // Optional: Check if the car was found and updated
+        if (carUpdateResult.matchedCount === 0) {
+          // This means either the car wasn't found OR its bookingStatus was already 0 or less.
+          console.warn(
+            `Car with ID ${bookingDoc.carId} not found or its bookingStatus was already 0 or less. Car status not updated.`
+          );
+        }
+
+        // 5. Send the result of the primary booking update back to the client
+        res.send(bookingResult);
+      } catch (error) {
+        console.error("Error in /booked-cars-modify/:id API:", error);
+        if (error.name === "BSONTypeError") {
+          return res.status(400).send({
+            message: "Invalid ID format provided.",
+            error: error.message,
+          });
+        }
+        res
+          .status(500)
+          .send({ message: "Internal Server Error.", error: error.message });
+      }
+    });
+
+    app.patch("/booked-cars-cancel/:id", async (req, res) => {
       const id = req.params.id;
-      const query = {_id : new ObjectId(id)};
+      const query = { _id: new ObjectId(id) };
       const updatedInfo = req.body;
-      const updatedDoc = {$set:updatedInfo};
+      const updatedDoc = { $set: updatedInfo };
       const result = await bookingsCollection.updateOne(query, updatedDoc);
       res.send(result);
-    })
-
-    
-
-      app.patch('/booked-cars-cancel/:id', async(req, res)=> {
-      const id = req.params.id;
-      const query = {_id : new ObjectId(id)};
-      const updatedInfo = req.body;
-      const updatedDoc = {$set:updatedInfo};
-      const result = await bookingsCollection.updateOne(query, updatedDoc);
-      res.send(result);
-    })
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
